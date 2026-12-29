@@ -50,6 +50,7 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 #escena{width:100%;height:auto;border-radius:16px;display:block;margin-top:8px}#tip{font-weight:600}
 #escena *{transform-box:fill-box;transform-origin:center}
 .resbala{animation:resbala 4s ease-in infinite}@keyframes resbala{0%{transform:translate(-90px,0)}35%{transform:translate(60px,0) rotate(-12deg)}45%{transform:translate(85px,0) rotate(14deg)}55%{transform:translate(130px,0) rotate(20deg)}80%,100%{transform:translate(175px,120px) rotate(230deg)}}
+.golpe{animation:golpe 4s ease-in-out infinite}@keyframes golpe{0%,55%,100%{transform:translate(0,0)}68%{transform:translate(-45px,22px) rotate(-22deg)}78%{transform:translate(-30px,16px) rotate(10deg)}}
 .frena{animation:frena 4s ease-out infinite}@keyframes frena{0%{transform:translate(-90px,0)}50%,100%{transform:translate(55px,0)}}
 .roca{animation:roca 4s cubic-bezier(.5,0,1,1) infinite}@keyframes roca{0%,20%{transform:translate(0,-120px) rotate(0)}65%,100%{transform:translate(-40px,75px) rotate(-300deg)}}
 .lento{animation:lento 6s linear infinite}@keyframes lento{from{transform:translateX(-80px)}to{transform:translateX(320px)}}
@@ -178,14 +179,26 @@ function mapa(){
 for(const k in H){const b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=H[k];b.onclick=()=>{f=k;sel=k=="todos"?1:-1;mapa()};$("filtros").append(b)}
 // auto que recorre la ruta, y copos en la zona alta
 let anim=0;
+const AVISO=["¡Ojo, camión!","¡Resbala en la nieve!","¡Neblina, no veo!","¡Cuidado, barranco!","¡Cae una piedra!","¡Curva al barranco!"];
 function recorrer(){
  cancelAnimationFrame(anim);f="todos";let i=0,t0=null;
  const paso=ts=>{ if(t0===null){t0=ts;sel=i;mapa()}
-  const u=Math.min((ts-t0)/2200,1),g=$("mapa").querySelector(`path[data-i="${i}"]`),q=g.getPointAtLength(u*g.getTotalLength());
-  let c=$("auto");if(!c){c=document.createElementNS("http://www.w3.org/2000/svg","text");c.id="auto";c.setAttribute("font-size","34");c.setAttribute("text-anchor","middle");c.style.pointerEvents="none";$("mapa").append(c)}
-  c.textContent="🚙";c.setAttribute("x",q.x);c.setAttribute("y",q.y+10);
+  // 1,4 s manejando, 2 s de trompo y caída, 1 s para volver y seguir
+  const e=ts-t0,g=$("mapa").querySelector(`path[data-i="${i}"]`),L=g.getTotalLength();
+  const u=e<1400?e/2800:e<4400?.5:Math.min(1,.5+(e-4400)/2400),q=g.getPointAtLength(u*L);
+  ponerAuto(q);const c=$("auto");let w=$("aviso");
+  let pr=$("piedra");
+  if(e>=1400&&e<4400){const k=Math.min(1,(e-1400)/3000),lado=q.x>180?-1:1,zona=PORTRAMO[i];
+   // el auto se sale hacia un costado y regresa a la pista
+   const golpe=zona=="huaico",j=golpe?Math.max(0,(k-.3)/.7):k,ida=Math.sin(Math.PI*j),giro=golpe?lado*35*Math.sin(j*Math.PI*3):zona=="niebla"||zona=="camion"?lado*25*Math.sin(j*Math.PI*4):1080*j;
+   c.setAttribute("transform",`translate(${q.x+lado*48*ida} ${q.y+26*ida}) rotate(${giro}) translate(${-q.x} ${-q.y})`);
+   if(golpe){if(!pr){pr=document.createElementNS("http://www.w3.org/2000/svg","text");pr.id="piedra";pr.setAttribute("font-size",30);pr.setAttribute("text-anchor","middle");pr.textContent="🪨";$("mapa").append(pr)}
+    const c2=Math.min(1,k/.3);pr.setAttribute("x",q.x-lado*(16+30*(1-c2)));pr.setAttribute("y",q.y+8-90*(1-c2*c2))}
+   if(!w){w=document.createElementNS("http://www.w3.org/2000/svg","text");w.id="aviso";for(const [a,v] of [["font-size",22],["font-weight",800],["text-anchor","middle"],["fill","#d8472f"],["stroke","#fff"],["stroke-width",5],["paint-order","stroke"]])w.setAttribute(a,v);$("mapa").append(w)}
+   w.textContent="💥 "+AVISO[i];w.setAttribute("x",Math.min(240,Math.max(120,q.x)));w.setAttribute("y",q.y-28)}
+  else{c.removeAttribute("transform");w&&w.remove();pr&&pr.remove()}
   if(u<1)anim=requestAnimationFrame(paso);else if(++i<T.length){t0=null;anim=requestAnimationFrame(paso)}};
- $("escena").scrollIntoView({behavior:"smooth",block:"start"});anim=requestAnimationFrame(paso);
+ $("mapa").scrollIntoView({behavior:"smooth",block:"center"});anim=requestAnimationFrame(paso);
 }
 $("play").onclick=recorrer;
 const copos=()=>[xy(-71.2,-15.75),xy(-70.95,-15.9),xy(-71.3,-15.6),xy(-71.05,-15.35),xy(-71.35,-15.2),xy(-71.15,-15.05),xy(-71.3,-14.6)].map(([x,y],n)=>`<text x="${x}" y="${y}" font-size="13" fill="#fff" pointer-events="none">❄<animate attributeName="y" values="${y-20};${y+30}" dur="${2+n%3}s" repeatCount="indefinite"/></text>`).join("");
@@ -194,7 +207,7 @@ $("mapa").onclick=pick;$("mapa").onkeydown=e=>{if(e.key=="Enter")pick(e)};
 mapa();
 
 // auto manejado con el dedo
-$("dedo").oninput=e=>{cancelAnimationFrame(anim);const v=+e.target.value,i=Math.min(5,Math.floor(v/100));if(sel!=i||f!="todos"){f="todos";sel=i;mapa()}
+$("dedo").oninput=e=>{cancelAnimationFrame(anim);$("auto")?.removeAttribute("transform");$("aviso")?.remove();$("piedra")?.remove();const v=+e.target.value,i=Math.min(5,Math.floor(v/100));if(sel!=i||f!="todos"){f="todos";sel=i;mapa()}
  const g=$("mapa").querySelector(`path[data-i="${i}"]`),q=g.getPointAtLength((v-i*100)/100*g.getTotalLength());ponerAuto(q)};
 function ponerAuto(q){let c=$("auto");if(!c){c=document.createElementNS("http://www.w3.org/2000/svg","text");c.id="auto";c.setAttribute("font-size","34");c.setAttribute("text-anchor","middle");c.style.pointerEvents="none";c.textContent="🚙";$("mapa").append(c)}c.setAttribute("x",q.x);c.setAttribute("y",q.y+10)}
 function cuenta(){const h=+st.sal,d=Math.max(0,Date.UTC(2026,11,30,5,h)-Date.now()),m=Math.floor(d/6e4);$("cd").textContent=Math.floor(m/1440);$("ch").textContent=Math.floor(m/60)%24;$("cm").textContent=m%60}
@@ -235,7 +248,7 @@ const fondo=c=>`<rect width="360" height="220" fill="${c}"/><path d="M0 170L80 7
 const lluvia=(ch,n)=>Array.from({length:n},(_,i)=>`<g transform="translate(${(i*83)%350},0)"><text class="cae" style="animation-delay:-${(i*.37%2.5).toFixed(2)}s" y="20" font-size="14" fill="#fff">${ch}</text></g>`).join("");
 const E={
 barranco:["🕳️ Barranco",fondo("#8fb6d9")+suelo(215)+`<path d="M215 168L245 220H215Z" fill="#4a4f57"/><path d="M245 220H360V200Z" fill="#20303f"/>`+auto("resbala"),"Curva mojada y rápida puede acabar así. Baja la velocidad antes de la curva y no frenes de golpe."],
-huaico:["🪨 Huaico",fondo("#6d7f8f")+`<path d="M250 0H360V168H300Z" fill="#7a5c43"/>`+suelo(360)+auto("frena",20)+[[285,75,18],[315,55,13],[265,95,10]].map((r,i)=>`<circle class="roca" style="animation-delay:${i*.25}s" cx="${r[0]}" cy="${r[1]}" r="${r[2]}" fill="#5a4332"/>`).join("")+lluvia("╱",14),"Si caen piedras o baja lodo, detente antes. No intentes pasar."],
+huaico:["🪨 Piedras",fondo("#6d7f8f")+`<path d="M250 0H360V168H300Z" fill="#7a5c43"/>`+suelo(360)+auto("golpe",60)+[[285,75,18],[315,55,13],[265,95,10]].map((r,i)=>`<circle class="roca" style="animation-delay:${i*.25}s" cx="${r[0]}" cy="${r[1]}" r="${r[2]}" fill="#5a4332"/>`).join("")+lluvia("╱",14),"Zona de piedras: atento al cerro y no te estaciones debajo. Si baja lodo, detente y no cruces."],
 nieve:["❄️ Nieve",fondo("#7d93ad")+suelo(360)+`<path d="M0 168H360V180H0Z" fill="#eef6ff"/>`+auto("lento")+lluvia("❄",26),"Con nieve o hielo: muy despacio, sin maniobras bruscas y lejos del carro de adelante."],
 niebla:["🌫️ Neblina",fondo("#aab7c2")+suelo(360)+auto("lento")+[50,100,150].map((y,i)=>`<ellipse class="niebla" style="animation-delay:-${i*1.7}s" cx="${100+i*80}" cy="${y}" rx="180" ry="34" fill="#fff" opacity=".65"/>`).join(""),"Luces bajas, despacio y sin adelantar."],
 camion:["🚚 Camiones",fondo("#e9a878")+suelo(360)+auto("frena")+`<g class="contra"><path d="M0 158v-20h22v-22h80v42Z" fill="#2f6b4f"/><circle cx="18" cy="163" r="9" fill="#111"/><circle cx="72" cy="163" r="9" fill="#111"/><circle cx="94" cy="163" r="9" fill="#111"/></g>`,"No adelantes en curvas ni con poca visibilidad. Esperar un minuto no cuesta nada."]};
