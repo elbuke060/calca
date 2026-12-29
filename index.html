@@ -122,7 +122,7 @@ const P=[
 ["Imata",190,0,4450,"Pasar de largo, sin detenerse mucho.","El punto más alto: soroche, granizo, nieve, hielo en la pista y neblina."],
 ["Espinar (Yauri)",335,20,3920,"Baño, agua, combustible.","Tramo con obras inconclusas: posibles huecos. Camiones por el desvío Lima–Arequipa."],
 ["Sicuani (almuerzo)",455,35,3550,"Almuerzo rápido. Avisar a la familia.","Lluvia, tráfico pesado y zona urbana lenta."],
-["Urcos",555,10,3150,"Desvío hacia el Valle Sagrado por Huambutío y Pisac, sin entrar a Cusco.","Curvas y piedras sueltas."],
+["Urcos",555,10,3150,"Desvío hacia el Valle Sagrado por Huambutío y Pisac, sin entrar a Cusco.","Piedras sueltas."],
 ["Calca",645,0,2930,"Llegada.","Último tramo junto al río: ojo con crecidas y derrumbes."]];
 const C=["Frenos, llantas y llanta de repuesto","Limpiaparabrisas y luces","Tanque lleno","Abrigo, frazada y zapatos cerrados","Agua y comida para varias horas","Celular cargado y cargador de auto","Efectivo","Botiquín y linterna","Acordar paradas con los otros autos","Compartir ubicación con la familia","Revisar Sutran y Senamhi"];
 const $=i=>document.getElementById(i),KEY="viajeCalca";
@@ -149,12 +149,12 @@ const GEO={"segs":["M164.6 653.3L165.7 652.7L163.4 654.3L162.7 652.7L168.1 638.3
 const Q=GEO.pts;
 const NOM=["Arequipa","Patahuasi","Imata","Espinar","Sicuani","Urcos","Calca"];
 const T=[
-["Arequipa → Patahuasi",2,["camion","niebla","altura"],"Subida con camiones. No adelantar en curvas."],
+["Arequipa → Patahuasi",2,["camion","niebla","altura"],"Subida larga. Puede haber neblina y camiones."],
 ["Patahuasi → Imata",3,["nieve","niebla","altura","camion"],"Zona muy alta. Si nieva o hay hielo, ir muy despacio o esperar."],
 ["Imata → Espinar",3,["nieve","niebla","altura","camion"],"Pampas altas, pocos servicios y obras inconclusas."],
 ["Espinar → Sicuani",2,["nieve","camion","altura","huaico"],"Posibles huecos y tráfico pesado del desvío."],
 ["Sicuani → Urcos",2,["huaico","camion"],"Lluvia y mucho tráfico junto al río."],
-["Urcos → Calca",2,["huaico"],"Curvas, piedras caídas y crecidas cerca del río."]];
+["Urcos → Calca",2,["huaico"],"Piedras caídas, barro y crecidas cerca del río."]];
 const H={todos:"🗺️ Todos",nieve:"❄️ Nieve / hielo",niebla:"🌫️ Neblina",huaico:"🪨 Huaico",camion:"🚚 Camiones",altura:"⛰️ Soroche"};
 const COL=["","","#ffb020","#ff4d4d"];let f="todos",sel=1;
 const D=i=>GEO.segs[i];
@@ -185,7 +185,7 @@ const AVISO=["¡Ojo, camión!","¡Resbala en la nieve!","¡Neblina, no veo!","¡
 // capa de efectos: auto dibujado, huellas, polvo, roca y cámara
 const NS="http://www.w3.org/2000/svg",nodo=(id,tag)=>{let n=$(id);if(!n){n=document.createElementNS(NS,tag);n.id=id;n.style.pointerEvents="none";$("mapa").append(n)}return n};
 const AUTO=`<ellipse cx="1" cy="3" rx="15" ry="8" fill="#000" opacity=".28"/><g fill="#171b22"><rect x="-11" y="-9" width="7" height="4" rx="1.5"/><rect x="5" y="-9" width="7" height="4" rx="1.5"/><rect x="-11" y="5" width="7" height="4" rx="1.5"/><rect x="5" y="5" width="7" height="4" rx="1.5"/></g><rect x="-14" y="-7.5" width="28" height="15" rx="6" fill="#d8472f" stroke="#fff" stroke-width="1.2"/><path d="M1 -6h5q4 6 0 12h-5z" fill="#bfe3f2"/><path d="M-9 -5.5h3v11h-3z" fill="#bfe3f2"/><rect x="-5" y="-5.5" width="6" height="11" rx="1.5" fill="#b93822"/><circle cx="12.5" cy="-4" r="1.6" fill="#ffe9a8"/><circle cx="12.5" cy="4" r="1.6" fill="#ffe9a8"/>`;
-const TXT=["Camiones: mantén distancia","Pista resbalosa","Neblina: poca visibilidad","Borde de barranco","Caída de piedras","Curva junto al barranco"];
+const TXT=["Neblina: no se ve la pista","Nieve en la zona alta: riesgo de soroche","Animales cruzando la pista","Granizada y rayos","Caída de piedras","Huaico: barro sobre la pista"];
 const ROCA="M-11 2L-8 -8L1 -11L10 -6L12 3L4 10L-6 9Z";
 let huella=[],cam=[0,0,360,680];
 const suave=x=>x*x*(3-2*x);
@@ -195,25 +195,24 @@ function limpiar(){["auto","huella","fx"].forEach(i=>$(i)?.remove());huella=[];$
 function mover(i,u){
  const g=$("mapa").querySelector(`path[data-i="${i}"]`),L=g.getTotalLength(),q=g.getPointAtLength(u*L),
   p=g.getPointAtLength(Math.max(0,u*L-7)),n=g.getPointAtLength(Math.min(L,u*L+7)),ang=Math.atan2(n.y-p.y,n.x-p.x);
- const k=Math.max(0,Math.min(1,(u-.22)/.56)),activo=k>0&&k<1,zona=PORTRAMO[i],golpe=zona=="huaico";
- const j=golpe?Math.max(0,(k-.38)/.62):k,ida=Math.sin(Math.PI*suave(j));
+ const k=Math.max(0,Math.min(1,(u-.22)/.56)),activo=k>0&&k<1;
  let nx=-Math.sin(ang),ny=Math.cos(ang);if((q.x>180)==(nx>0)){nx=-nx;ny=-ny}
- const tiembla=zona=="camion"||zona=="niebla",lado=ida*(tiembla?10:24),x=q.x+nx*lado,y=q.y+ny*lado;
- const giro=golpe?55*Math.sin(j*Math.PI*2)*(1-j):tiembla?22*Math.sin(j*Math.PI*4)*(1-j):360*suave(j);
- const marcas=nodo("huella","path"),fx=nodo("fx","g"),c=nodo("auto","g");
+ // solo la piedra mueve el auto; lo demás son problemas del camino
+ const j=Math.max(0,(k-.38)/.62),lado=i==4?22*Math.sin(Math.PI*suave(j)):0,x=q.x+nx*lado,y=q.y+ny*lado,giro=i==4?40*Math.sin(j*Math.PI*2)*(1-j):0;
+ const fx=nodo("fx","g"),c=nodo("auto","g");
  if(!c.firstChild)c.innerHTML=AUTO;
- if(activo&&lado>2){huella.push(`${x.toFixed(1)} ${y.toFixed(1)}`);marcas.setAttribute("d","M"+huella.join("L"));for(const [a,v] of [["fill","none"],["stroke","#222"],["stroke-width",7],["stroke-dasharray","2 1"],["opacity",.35]])marcas.setAttribute(a,v)}
- const escala=zona=="barranco"?1-.3*ida:1;
- c.setAttribute("transform",`translate(${x} ${y}) rotate(${ang*180/Math.PI+giro}) scale(${escala})`);
- let h="";
- if(activo){
-  if(golpe){const f=Math.min(1,k/.38),rx=q.x-nx*13,ry=q.y-ny*13;
+ c.setAttribute("transform",`translate(${x} ${y}) rotate(${ang*180/Math.PI+giro})`);
+ const t=g.getPointAtLength(Math.min(L,u*L+24));let h="";
+ if(activo){const ve=Math.sin(Math.PI*k);
+  if(i==0){for(let m=0;m<5;m++)h+=`<ellipse cx="${q.x+(m-2)*20+Math.sin(k*5+m)*14}" cy="${q.y+(m%2?15:-14)}" rx="36" ry="14" fill="#fff" opacity="${.8*ve}"/>`}
+  else if(i==1){for(let m=0;m<34;m++)h+=`<circle cx="${q.x-70+(m*37)%140}" cy="${q.y-70+(m*23+k*200)%140}" r="${1.2+m%3*.7}" fill="#fff" stroke="#8fb6d9" stroke-width=".5" opacity="${ve}"/>`}
+  else if(i==2){for(let m=0;m<3;m++){const ax=t.x-45+k*70+m*13,ay=t.y-6+m*5;h+=`<g transform="translate(${ax} ${ay})" opacity="${ve}" stroke="#8a5a2b" stroke-width="2" fill="#c98f52"><path d="M-6 4v7M-2 5v7M4 5v7M8 4v7M8 0l3-10"/><ellipse cx="1" cy="1" rx="9" ry="5"/><circle cx="12" cy="-11" r="3"/></g>`}}
+  else if(i==3){for(let m=0;m<30;m++)h+=`<circle cx="${q.x-65+(m*41)%130}" cy="${q.y-65+(m*29+k*520)%130}" r="1.8" fill="#dff1ff" stroke="#4a7fa8" stroke-width=".6"/>`;
+   h+=`<g opacity="${ve}"><path d="M${q.x-34} ${q.y-52}a13 13 0 0 1 24-8a15 15 0 0 1 27 4a10 10 0 0 1-3 19h-42a9 9 0 0 1-6-15Z" fill="#5d6d7c"/>${(k*7|0)%2?`<path d="M${q.x} ${q.y-37}l-9 17h7l-5 16l17-23h-8l6-10Z" fill="#ffd23f" stroke="#a87b00"/>`:""}</g>`}
+  else if(i==4){const f=Math.min(1,k/.38),rx=q.x-nx*13,ry=q.y-ny*13;
    h+=`<ellipse cx="${rx}" cy="${ry+9}" rx="${4+9*f}" ry="${2+3*f}" fill="#000" opacity="${.3*f}"/><g transform="translate(${rx} ${ry-90*(1-f*f)}) rotate(${f*220})"><path d="${ROCA}" fill="#7a6757" stroke="#45382d" stroke-width="1.5"/><path d="M-8 -8L1 -11L0 0L-11 2Z" fill="#9b8776"/></g>`;
-   if(f==1){const t=(k-.38)/.62;for(let m=0;m<9;m++){const a=m*.7;h+=`<circle cx="${rx+Math.cos(a)*30*t}" cy="${ry+Math.sin(a)*22*t}" r="${3+7*t}" fill="#c9b9a2" opacity="${Math.max(0,.75-t)}"/>`}}}
-  else if(zona=="nieve"){for(let m=0;m<22;m++)h+=`<circle cx="${q.x-50+(m*37)%100}" cy="${q.y-50+(m*23+k*220)%100}" r="${1+m%3*.6}" fill="#fff" stroke="#9fc3dd" stroke-width=".4"/>`}
-  else if(zona=="niebla"){for(let m=0;m<4;m++)h+=`<ellipse cx="${q.x+(m-1.5)*22+Math.sin(k*6+m)*12}" cy="${q.y+(m%2?14:-12)}" rx="34" ry="13" fill="#fff" opacity="${.75*ida}"/>`}
-  else if(zona=="barranco"){const bx=q.x+nx*40,by=q.y+ny*40;h+=`<g transform="translate(${bx} ${by}) rotate(${ang*180/Math.PI})"><ellipse rx="42" ry="15" fill="#3b2c22"/><ellipse cy="2" rx="30" ry="9" fill="#150f0b"/></g>`}
-  else{const t=g.getPointAtLength(Math.max(0,Math.min(L,(1-k)*L*.9)));h+=`<g transform="translate(${t.x-nx*9} ${t.y-ny*9}) rotate(${ang*180/Math.PI})"><rect x="-18" y="-8" width="26" height="16" rx="2" fill="#2f6b4f" stroke="#fff"/><rect x="-28" y="-7" width="9" height="14" rx="3" fill="#e9ae3f" stroke="#fff"/></g>`}
+   if(f==1)for(let m=0;m<9;m++)h+=`<circle cx="${rx+Math.cos(m*.7)*30*j}" cy="${ry+Math.sin(m*.7)*22*j}" r="${3+7*j}" fill="#c9b9a2" opacity="${Math.max(0,.75-j)}"/>`}
+  else{const f=Math.min(1,k/.6);h+=`<g transform="translate(${t.x} ${t.y}) rotate(${ang*180/Math.PI+90})"><path d="M${-60+38*f} -9q14 -9 28 0t28 0v18q-14 9 -28 0t-28 0Z" fill="#8a5a35" stroke="#5c3a1f" stroke-width="1.5" opacity="${Math.min(1,ve*2)}"/></g>`}
  }
  fx.innerHTML=h;$("mapa").append(c);$("mapa").classList.add("anim");
  const av=$("cartel");av.textContent=TXT[i];av.classList.toggle("ver",activo);
