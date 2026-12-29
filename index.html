@@ -57,6 +57,9 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 .contra{animation:contra 4s linear infinite}@keyframes contra{from{transform:translateX(330px)}to{transform:translateX(-130px)}}
 .niebla{animation:niebla 5s ease-in-out infinite alternate}@keyframes niebla{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
 .cae{animation:caen 2.5s linear infinite}@keyframes caen{from{transform:translateY(-30px)}to{transform:translateY(190px)}}
+.marco{position:relative;max-width:460px;margin:10px auto}.marco #mapa{margin:0 auto;aspect-ratio:360/680;width:100%}
+#cartel{position:absolute;left:12px;right:12px;top:12px;background:#16263fee;color:#fff;border-left:6px solid var(--oro);border-radius:12px;padding:11px 16px;font:800 1.15rem "Bricolage Grotesque",system-ui,sans-serif;opacity:0;transform:translateY(-10px);transition:.3s;pointer-events:none}#cartel.ver{opacity:1;transform:none}
+#mapa.anim g[data-i],#mapa.anim>text{opacity:0}#mapa.anim>text#auto{opacity:1}
 </style></head><body>
 <header class="hero"><img class="fondo" src="https://commons.wikimedia.org/wiki/Special:FilePath/El_Misti_Volcano_and_Arequipa,_Peru.jpg?width=1600" alt="" onerror="this.remove()"><div class="txt"><h1>Rumbo al<br>Valle Sagrado</h1>
 <p class="sub">De Arequipa a Calca</p>
@@ -82,7 +85,7 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 <p class="mu">Pronóstico de <a href="https://open-meteo.com/">Open-Meteo</a>. Necesita internet, puede fallar y no reemplaza los avisos de Senamhi. Tu ubicación se calcula en tu celular.</p></div></section>
 <section id="ruta"><h2>El mapa y sus peligros</h2>
 <p class="mu">Toca un tramo del mapa para ver ahí mismo qué puede pasar.</p>
-<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button><svg id="mapa" viewBox="0 0 360 680" role="group" aria-label="Mapa esquemático de la ruta por tramos"></svg><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
+<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button><div class="marco"><div id="cartel" role="status"></div><svg id="mapa" viewBox="0 0 360 680" role="group" aria-label="Mapa esquemático de la ruta por tramos"></svg></div><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
 <p class="mu"><b style="color:#ff4d4d">●</b> Muy peligroso &nbsp; <b style="color:#ffb020">●</b> Con cuidado. </p><div id="info" aria-live="polite"></div><p class="mu">Trazo de carretera aproximado (datos de Natural Earth); para navegar usen GPS. Son zonas donde puede pasar, no reportes en vivo.</p></div>
 
 </section><section id="hora"><h2>¿A qué hora salimos?</h2>
@@ -179,23 +182,50 @@ for(const k in H){const b=document.createElement("button");b.type="button";b.dat
 // auto que recorre la ruta, y copos en la zona alta
 let anim=0;
 const AVISO=["¡Ojo, camión!","¡Resbala en la nieve!","¡Neblina, no veo!","¡Cuidado, barranco!","¡Cae una piedra!","¡Curva al barranco!"];
-const mk=(id,size)=>{let t=$(id);if(!t){t=document.createElementNS("http://www.w3.org/2000/svg","text");t.id=id;t.setAttribute("font-size",size);t.setAttribute("text-anchor","middle");t.style.pointerEvents="none";$("mapa").append(t)}return t};
-function limpiar(){$("auto")?.removeAttribute("transform");$("aviso")?.remove();$("piedra")?.remove()}
-// coloca el auto en la fracción u del tramo i; en la zona media hace el efecto sin dejar de avanzar
+// capa de efectos: auto dibujado, huellas, polvo, roca y cámara
+const NS="http://www.w3.org/2000/svg",nodo=(id,tag)=>{let n=$(id);if(!n){n=document.createElementNS(NS,tag);n.id=id;n.style.pointerEvents="none";$("mapa").append(n)}return n};
+const AUTO=`<ellipse cx="1" cy="3" rx="15" ry="8" fill="#000" opacity=".28"/><g fill="#171b22"><rect x="-11" y="-9" width="7" height="4" rx="1.5"/><rect x="5" y="-9" width="7" height="4" rx="1.5"/><rect x="-11" y="5" width="7" height="4" rx="1.5"/><rect x="5" y="5" width="7" height="4" rx="1.5"/></g><rect x="-14" y="-7.5" width="28" height="15" rx="6" fill="#d8472f" stroke="#fff" stroke-width="1.2"/><path d="M1 -6h5q4 6 0 12h-5z" fill="#bfe3f2"/><path d="M-9 -5.5h3v11h-3z" fill="#bfe3f2"/><rect x="-5" y="-5.5" width="6" height="11" rx="1.5" fill="#b93822"/><circle cx="12.5" cy="-4" r="1.6" fill="#ffe9a8"/><circle cx="12.5" cy="4" r="1.6" fill="#ffe9a8"/>`;
+const TXT=["Camiones: mantén distancia","Pista resbalosa","Neblina: poca visibilidad","Borde de barranco","Caída de piedras","Curva junto al barranco"];
+const ROCA="M-11 2L-8 -8L1 -11L10 -6L12 3L4 10L-6 9Z";
+let huella=[],cam=[0,0,360,680];
+const suave=x=>x*x*(3-2*x);
+function camara(q){const d=q?[Math.max(0,Math.min(180,q.x-90)),Math.max(0,Math.min(340,q.y-170)),180,340]:[0,0,360,680];
+ cam=cam.map((v,n)=>v+(d[n]-v)*.09);$("mapa").setAttribute("viewBox",cam.join(" "))}
+function limpiar(){["auto","huella","fx"].forEach(i=>$(i)?.remove());huella=[];$("mapa").classList.remove("anim");$("cartel").classList.remove("ver")}
 function mover(i,u){
- const g=$("mapa").querySelector(`path[data-i="${i}"]`),q=g.getPointAtLength(u*g.getTotalLength());ponerAuto(q);
- const k=(u-.2)/.6;if(k<=0||k>=1){limpiar();return}
- const c=$("auto"),lado=q.x>180?-1:1,zona=PORTRAMO[i],golpe=zona=="huaico",j=golpe?Math.max(0,(k-.3)/.7):k,ida=Math.sin(Math.PI*j),
-  giro=golpe?lado*35*Math.sin(j*Math.PI*3):zona=="niebla"||zona=="camion"?lado*25*Math.sin(j*Math.PI*4):1080*j;
- c.setAttribute("transform",`translate(${q.x+lado*48*ida} ${q.y+26*ida}) rotate(${giro}) translate(${-q.x} ${-q.y})`);
- if(golpe){const p=mk("piedra",30),f=Math.min(1,k/.3);p.textContent="🪨";p.setAttribute("x",q.x-lado*(16+30*(1-f)));p.setAttribute("y",q.y+8-90*(1-f*f))}
- const w=mk("aviso",22);for(const [a,v] of [["font-weight",800],["fill","#d8472f"],["stroke","#fff"],["stroke-width",5],["paint-order","stroke"]])w.setAttribute(a,v);
- w.textContent="💥 "+AVISO[i];w.setAttribute("x",Math.min(240,Math.max(120,q.x)));w.setAttribute("y",q.y-28)}
+ const g=$("mapa").querySelector(`path[data-i="${i}"]`),L=g.getTotalLength(),q=g.getPointAtLength(u*L),
+  p=g.getPointAtLength(Math.max(0,u*L-7)),n=g.getPointAtLength(Math.min(L,u*L+7)),ang=Math.atan2(n.y-p.y,n.x-p.x);
+ const k=Math.max(0,Math.min(1,(u-.22)/.56)),activo=k>0&&k<1,zona=PORTRAMO[i],golpe=zona=="huaico";
+ const j=golpe?Math.max(0,(k-.38)/.62):k,ida=Math.sin(Math.PI*suave(j));
+ let nx=-Math.sin(ang),ny=Math.cos(ang);if((q.x>180)==(nx>0)){nx=-nx;ny=-ny}
+ const tiembla=zona=="camion"||zona=="niebla",lado=ida*(tiembla?10:24),x=q.x+nx*lado,y=q.y+ny*lado;
+ const giro=golpe?55*Math.sin(j*Math.PI*2)*(1-j):tiembla?22*Math.sin(j*Math.PI*4)*(1-j):360*suave(j);
+ const marcas=nodo("huella","path"),fx=nodo("fx","g"),c=nodo("auto","g");
+ if(!c.firstChild)c.innerHTML=AUTO;
+ if(activo&&lado>2){huella.push(`${x.toFixed(1)} ${y.toFixed(1)}`);marcas.setAttribute("d","M"+huella.join("L"));for(const [a,v] of [["fill","none"],["stroke","#222"],["stroke-width",7],["stroke-dasharray","2 1"],["opacity",.35]])marcas.setAttribute(a,v)}
+ const escala=zona=="barranco"?1-.3*ida:1;
+ c.setAttribute("transform",`translate(${x} ${y}) rotate(${ang*180/Math.PI+giro}) scale(${escala})`);
+ let h="";
+ if(activo){
+  if(golpe){const f=Math.min(1,k/.38),rx=q.x-nx*13,ry=q.y-ny*13;
+   h+=`<ellipse cx="${rx}" cy="${ry+9}" rx="${4+9*f}" ry="${2+3*f}" fill="#000" opacity="${.3*f}"/><g transform="translate(${rx} ${ry-90*(1-f*f)}) rotate(${f*220})"><path d="${ROCA}" fill="#7a6757" stroke="#45382d" stroke-width="1.5"/><path d="M-8 -8L1 -11L0 0L-11 2Z" fill="#9b8776"/></g>`;
+   if(f==1){const t=(k-.38)/.62;for(let m=0;m<9;m++){const a=m*.7;h+=`<circle cx="${rx+Math.cos(a)*30*t}" cy="${ry+Math.sin(a)*22*t}" r="${3+7*t}" fill="#c9b9a2" opacity="${Math.max(0,.75-t)}"/>`}}}
+  else if(zona=="nieve"){for(let m=0;m<22;m++)h+=`<circle cx="${q.x-50+(m*37)%100}" cy="${q.y-50+(m*23+k*220)%100}" r="${1+m%3*.6}" fill="#fff" stroke="#9fc3dd" stroke-width=".4"/>`}
+  else if(zona=="niebla"){for(let m=0;m<4;m++)h+=`<ellipse cx="${q.x+(m-1.5)*22+Math.sin(k*6+m)*12}" cy="${q.y+(m%2?14:-12)}" rx="34" ry="13" fill="#fff" opacity="${.75*ida}"/>`}
+  else if(zona=="barranco"){const bx=q.x+nx*40,by=q.y+ny*40;h+=`<g transform="translate(${bx} ${by}) rotate(${ang*180/Math.PI})"><ellipse rx="42" ry="15" fill="#3b2c22"/><ellipse cy="2" rx="30" ry="9" fill="#150f0b"/></g>`}
+  else{const t=g.getPointAtLength(Math.max(0,Math.min(L,(1-k)*L*.9)));h+=`<g transform="translate(${t.x-nx*9} ${t.y-ny*9}) rotate(${ang*180/Math.PI})"><rect x="-18" y="-8" width="26" height="16" rx="2" fill="#2f6b4f" stroke="#fff"/><rect x="-28" y="-7" width="9" height="14" rx="3" fill="#e9ae3f" stroke="#fff"/></g>`}
+ }
+ fx.innerHTML=h;$("mapa").append(c);$("mapa").classList.add("anim");
+ const av=$("cartel");av.textContent=TXT[i];av.classList.toggle("ver",activo);
+ return q}
 function recorrer(desde,hasta){
- cancelAnimationFrame(anim);f="todos";limpiar();let i=desde,t0=null;
- const paso=ts=>{if(t0===null){t0=ts;sel=i;mapa()}
-  const u=Math.min(1,(ts-t0)/4500);mover(i,u);
-  if(u<1)anim=requestAnimationFrame(paso);else if(++i<=hasta){t0=null;anim=requestAnimationFrame(paso)}};
+ cancelAnimationFrame(anim);f="todos";limpiar();let i=desde,t0=null,fin=null;sel=i;mapa();
+ const paso=ts=>{
+  if(fin!==null){camara(null);if(ts-fin<900)anim=requestAnimationFrame(paso);else{cam=[0,0,360,680];$("mapa").setAttribute("viewBox",cam.join(" "))}return}
+  if(t0===null){t0=ts;if(sel!=i){limpiar();sel=i;mapa()}}
+  const u=Math.min(1,(ts-t0)/5200);camara(mover(i,u));
+  if(u>=1){if(++i<=hasta)t0=null;else{fin=ts;$("cartel").classList.remove("ver")}}
+  anim=requestAnimationFrame(paso)};
  $("mapa").scrollIntoView({behavior:"smooth",block:"center"});anim=requestAnimationFrame(paso);
 }
 $("play").onclick=()=>recorrer(0,T.length-1);
@@ -205,8 +235,7 @@ $("mapa").onclick=pick;$("mapa").onkeydown=e=>{if(e.key=="Enter")pick(e)};
 mapa();
 
 // auto manejado con el dedo
-$("dedo").oninput=e=>{cancelAnimationFrame(anim);const v=+e.target.value,i=Math.min(5,Math.floor(v/100));if(sel!=i||f!="todos"){limpiar();f="todos";sel=i;mapa()}mover(i,(v-i*100)/100)};
-function ponerAuto(q){let c=$("auto");if(!c){c=document.createElementNS("http://www.w3.org/2000/svg","text");c.id="auto";c.setAttribute("font-size","34");c.setAttribute("text-anchor","middle");c.style.pointerEvents="none";c.textContent="🚙";$("mapa").append(c)}c.setAttribute("x",q.x);c.setAttribute("y",q.y+10)}
+$("dedo").oninput=e=>{cancelAnimationFrame(anim);const v=+e.target.value,i=Math.min(5,Math.floor(v/100));if(sel!=i||f!="todos"){limpiar();f="todos";sel=i;mapa()}cam=[0,0,360,680];$("mapa").setAttribute("viewBox",cam.join(" "));mover(i,(v-i*100)/100)};
 function cuenta(){const h=+st.sal,d=Math.max(0,Date.UTC(2026,11,30,5,h)-Date.now()),m=Math.floor(d/6e4);$("cd").textContent=Math.floor(m/1440);$("ch").textContent=Math.floor(m/60)%24;$("cm").textContent=m%60}
 cuenta();setInterval(cuenta,30000);$("sal").addEventListener("change",cuenta);
 function progreso(){const n=C.filter((_,i)=>st.chk[i]).length;$("barra").firstChild.style.width=n/C.length*100+"%";$("cuantos").textContent=n+" de "+C.length+" listos"}
