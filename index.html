@@ -81,9 +81,8 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 <div id="tiempo" aria-live="polite"></div>
 <p class="mu">Pronóstico de <a href="https://open-meteo.com/">Open-Meteo</a>. Necesita internet, puede fallar y no reemplaza los avisos de Senamhi. Tu ubicación se calcula en tu celular.</p></div></section>
 <section id="ruta"><h2>El mapa y sus peligros</h2>
-<p class="mu">Toca un peligro para ver dónde puede pasar, o toca un tramo del mapa.</p>
-<div class="box"><div id="filtros"></div><div id="escbot"></div><svg id="escena" viewBox="0 0 360 220" role="img" aria-label="Animación del peligro elegido"></svg><p id="tip" aria-live="polite"></p>
-<button type="button" id="play">▶ Recorrer la ruta</button><svg id="mapa" viewBox="0 0 360 680" role="group" aria-label="Mapa esquemático de la ruta por tramos"></svg><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
+<p class="mu">Toca un tramo del mapa para ver ahí mismo qué puede pasar.</p>
+<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button><svg id="mapa" viewBox="0 0 360 680" role="group" aria-label="Mapa esquemático de la ruta por tramos"></svg><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
 <p class="mu"><b style="color:#ff4d4d">●</b> Muy peligroso &nbsp; <b style="color:#ffb020">●</b> Con cuidado. </p><div id="info" aria-live="polite"></div><p class="mu">Trazo de carretera aproximado (datos de Natural Earth); para navegar usen GPS. Son zonas donde puede pasar, no reportes en vivo.</p></div>
 
 </section><section id="hora"><h2>¿A qué hora salimos?</h2>
@@ -180,8 +179,8 @@ for(const k in H){const b=document.createElement("button");b.type="button";b.dat
 // auto que recorre la ruta, y copos en la zona alta
 let anim=0;
 const AVISO=["¡Ojo, camión!","¡Resbala en la nieve!","¡Neblina, no veo!","¡Cuidado, barranco!","¡Cae una piedra!","¡Curva al barranco!"];
-function recorrer(){
- cancelAnimationFrame(anim);f="todos";let i=0,t0=null;
+function recorrer(desde,hasta){
+ cancelAnimationFrame(anim);f="todos";$("aviso")?.remove();$("piedra")?.remove();$("auto")?.removeAttribute("transform");let i=desde,t0=null;
  const paso=ts=>{ if(t0===null){t0=ts;sel=i;mapa()}
   // 1,4 s manejando, 2 s de trompo y caída, 1 s para volver y seguir
   const e=ts-t0,g=$("mapa").querySelector(`path[data-i="${i}"]`),L=g.getTotalLength();
@@ -197,12 +196,12 @@ function recorrer(){
    if(!w){w=document.createElementNS("http://www.w3.org/2000/svg","text");w.id="aviso";for(const [a,v] of [["font-size",22],["font-weight",800],["text-anchor","middle"],["fill","#d8472f"],["stroke","#fff"],["stroke-width",5],["paint-order","stroke"]])w.setAttribute(a,v);$("mapa").append(w)}
    w.textContent="💥 "+AVISO[i];w.setAttribute("x",Math.min(240,Math.max(120,q.x)));w.setAttribute("y",q.y-28)}
   else{c.removeAttribute("transform");w&&w.remove();pr&&pr.remove()}
-  if(u<1)anim=requestAnimationFrame(paso);else if(++i<T.length){t0=null;anim=requestAnimationFrame(paso)}};
+  if(u<1)anim=requestAnimationFrame(paso);else if(++i<=hasta){t0=null;anim=requestAnimationFrame(paso)}};
  $("mapa").scrollIntoView({behavior:"smooth",block:"center"});anim=requestAnimationFrame(paso);
 }
-$("play").onclick=recorrer;
+$("play").onclick=()=>recorrer(0,T.length-1);
 const copos=()=>[xy(-71.2,-15.75),xy(-70.95,-15.9),xy(-71.3,-15.6),xy(-71.05,-15.35),xy(-71.35,-15.2),xy(-71.15,-15.05),xy(-71.3,-14.6)].map(([x,y],n)=>`<text x="${x}" y="${y}" font-size="13" fill="#fff" pointer-events="none">❄<animate attributeName="y" values="${y-20};${y+30}" dur="${2+n%3}s" repeatCount="indefinite"/></text>`).join("");
-const pick=e=>{const i=e.target.dataset.i;if(i!==undefined){sel=+i;mapa()}};
+const pick=e=>{const i=e.target.dataset.i;if(i!==undefined){recorrer(+i,+i)}};
 $("mapa").onclick=pick;$("mapa").onkeydown=e=>{if(e.key=="Enter")pick(e)};
 mapa();
 
@@ -241,21 +240,5 @@ $("ubi").onclick=()=>{const t=$("tiempo");if(!navigator.geolocation){t.textConte
   mostrar(async()=>"<p><b>Tu siguiente punto:</b></p>"+await pron(n,inicio?salida()+P[n][1]*6e4:Date.now()+(P[n][1]-ya)*6e4))
  },()=>{t.textContent="No se pudo obtener tu ubicación. Activa el permiso o usa «Ver toda la ruta»."},{timeout:15000})};
 
-// escenas animadas de cada peligro
-const auto=(c,x=40)=>`<g transform="translate(${x},0)"><g class="${c}"><path d="M0 162v-13l9-2 8-12h25l11 12 9 3v12Z" fill="#d8472f"/><path d="M19 138h10v9H12ZM32 138h9l8 9H32Z" fill="#cfe8f2"/><circle cx="15" cy="162" r="7" fill="#111"/><circle cx="48" cy="162" r="7" fill="#111"/></g></g>`;
-const suelo=w=>`<path d="M0 168H${w}V220H0Z" fill="#4a4f57"/><path d="M0 190H${w}" stroke="#ffd27a" stroke-width="3" stroke-dasharray="18 14"/>`;
-const fondo=c=>`<rect width="360" height="220" fill="${c}"/><path d="M0 170L80 70L140 130L230 45L360 150V170Z" fill="#5b5f8a"/><path d="M207 68L230 45L258 68L240 62L228 75Z" fill="#fff"/>`;
-const lluvia=(ch,n)=>Array.from({length:n},(_,i)=>`<g transform="translate(${(i*83)%350},0)"><text class="cae" style="animation-delay:-${(i*.37%2.5).toFixed(2)}s" y="20" font-size="14" fill="#fff">${ch}</text></g>`).join("");
-const E={
-barranco:["🕳️ Barranco",fondo("#8fb6d9")+suelo(215)+`<path d="M215 168L245 220H215Z" fill="#4a4f57"/><path d="M245 220H360V200Z" fill="#20303f"/>`+auto("resbala"),"Curva mojada y rápida puede acabar así. Baja la velocidad antes de la curva y no frenes de golpe."],
-huaico:["🪨 Piedras",fondo("#6d7f8f")+`<path d="M250 0H360V168H300Z" fill="#7a5c43"/>`+suelo(360)+auto("golpe",60)+[[285,75,18],[315,55,13],[265,95,10]].map((r,i)=>`<circle class="roca" style="animation-delay:${i*.25}s" cx="${r[0]}" cy="${r[1]}" r="${r[2]}" fill="#5a4332"/>`).join("")+lluvia("╱",14),"Zona de piedras: atento al cerro y no te estaciones debajo. Si baja lodo, detente y no cruces."],
-nieve:["❄️ Nieve",fondo("#7d93ad")+suelo(360)+`<path d="M0 168H360V180H0Z" fill="#eef6ff"/>`+auto("lento")+lluvia("❄",26),"Con nieve o hielo: muy despacio, sin maniobras bruscas y lejos del carro de adelante."],
-niebla:["🌫️ Neblina",fondo("#aab7c2")+suelo(360)+auto("lento")+[50,100,150].map((y,i)=>`<ellipse class="niebla" style="animation-delay:-${i*1.7}s" cx="${100+i*80}" cy="${y}" rx="180" ry="34" fill="#fff" opacity=".65"/>`).join(""),"Luces bajas, despacio y sin adelantar."],
-camion:["🚚 Camiones",fondo("#e9a878")+suelo(360)+auto("frena")+`<g class="contra"><path d="M0 158v-20h22v-22h80v42Z" fill="#2f6b4f"/><circle cx="18" cy="163" r="9" fill="#111"/><circle cx="72" cy="163" r="9" fill="#111"/><circle cx="94" cy="163" r="9" fill="#111"/></g>`,"No adelantes en curvas ni con poca visibilidad. Esperar un minuto no cuesta nada."]};
-function escena(k){$("escena").innerHTML=E[k][1];$("tip").textContent=E[k][2];[...$("escbot").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k))}
-for(const k in E){const b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=E[k][0];b.onclick=()=>escena(k);$("escbot").append(b)}
-escena("barranco");
-// al recorrer la ruta o tocar un tramo, cambia la escena
-const PORTRAMO=["camion","nieve","niebla","barranco","huaico","barranco"],base=mapa;
-let ultimo=-1;mapa=function(){base();if(sel>=0&&sel!=ultimo){ultimo=sel;escena(PORTRAMO[sel])}};
+const PORTRAMO=["camion","nieve","niebla","barranco","huaico","barranco"];
 </script></body></html>
