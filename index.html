@@ -305,6 +305,7 @@ function ruido(dur,frec,vol,en=0){const n=ac.sampleRate*dur,buf=ac.createBuffer(
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type="lowpass";f.frequency.value=frec;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+en)}
 function tono(hz,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.value=hz;g.gain.setValueAtTime(vol,i);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
 /* cada peligro suena a lo que es */
+function bocina(){[0,.22].forEach(r=>{tono(392,.17,.35,r,"square");tono(494,.17,.3,r,"square")})}
 function capa(dur,tipo,f0,f1,vol,en=0,ataque=.05,q=1){const n=Math.floor(ac.sampleRate*dur),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let k=0;k<n;k++)d[k]=Math.random()*2-1;
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),i=ac.currentTime+en;s.buffer=buf;f.type=tipo;f.Q.value=q;f.frequency.setValueAtTime(f0,i);f.frequency.exponentialRampToValueAtTime(f1,i+dur);
  g.gain.setValueAtTime(.001,i);g.gain.exponentialRampToValueAtTime(vol,i+ataque);g.gain.exponentialRampToValueAtTime(.001,i+dur);s.connect(f).connect(g).connect(ac.destination);s.start(i)}
