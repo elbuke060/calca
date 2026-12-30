@@ -280,5 +280,6 @@ b.onclick=()=>{
   msg.textContent=e.code===1?"No diste permiso de ubicación. Actívalo en los ajustes del navegador.":"Sin señal de ubicación por ahora. Se actualizará cuando vuelva.";
   if(e.code===1){navigator.geolocation.clearWatch(w);w=null}
  },{enableHighAccuracy:true,maximumAge:10000});
-};})();
+};
+b.click(); /* pide el permiso al abrir la página */})();
 </script></body></html>
