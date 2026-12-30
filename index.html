@@ -88,7 +88,7 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 <p class="mu">Pronóstico de <a href="https://open-meteo.com/">Open-Meteo</a>. Necesita internet, puede fallar y no reemplaza los avisos de Senamhi. Tu ubicación se calcula en tu celular.</p></div></section>
 <section id="ruta"><h2>El mapa y sus peligros</h2>
 <p class="mu">Toca un tramo del mapa para ver ahí mismo qué puede pasar.</p>
-<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button> <button type="button" id="yo">📍 Ver dónde estoy</button><p id="yomsg" role="status"></p><div class="marco"><div id="cartel" role="status"></div><div id="mapa" role="application" aria-label="Mapa real de la ruta"></div><svg id="fx" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
+<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button> <button type="button" id="yo">📍 Ver dónde estoy</button> <button type="button" id="son" aria-pressed="false">🔇 Sonido apagado</button><p id="yomsg" role="status"></p><div class="marco"><div id="cartel" role="status"></div><div id="mapa" role="application" aria-label="Mapa real de la ruta"></div><svg id="fx" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
 <p class="mu"><b style="color:#ff4d4d">●</b> Muy peligroso &nbsp; <b style="color:#ffb020">●</b> Con cuidado. </p><div id="info" aria-live="polite"></div><p class="mu" id="nota">Los riesgos son posibles en cada zona, no reportes en vivo. Para navegar usen GPS.</p></div>
 
 </section><section id="hora"><h2>¿A qué hora salimos?</h2>
@@ -295,4 +295,26 @@ b.onclick=()=>{
 };
 document.addEventListener("rutalista",()=>{if(m&&seguir)map.setView(m.getLatLng(),12,{animate:false})});
 b.click(); /* pide el permiso al abrir la página */})();
+
+/* sonido: se genera en el navegador, sin archivos */
+(()=>{let ac=null,on=false,motorG,osc,t;const b=$("son");
+function crear(){ac=new (window.AudioContext||window.webkitAudioContext)();
+ motorG=ac.createGain();motorG.gain.value=0;const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
+ osc=ac.createOscillator();osc.type="sawtooth";osc.frequency.value=70;osc.connect(f).connect(motorG).connect(ac.destination);osc.start()}
+function ruido(dur,frec,vol,en=0){const n=ac.sampleRate*dur,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type="lowpass";f.frequency.value=frec;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+en)}
+function tono(hz,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.value=hz;g.gain.setValueAtTime(vol,i);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
+function efecto(x){
+ if(/Imata|inund/i.test(x)){ruido(1.2,1500,.5);ruido(.8,900,.4,.5)}
+ else if(/piedra/i.test(x)){ruido(.35,300,1);ruido(.5,200,.9,.3)}
+ else if(/Huaico/i.test(x))ruido(2,250,.9);
+ else if(/Granizada|rayos/i.test(x)){for(let i=0;i<14;i++)ruido(.05,5000,.3,i*.07);ruido(1.6,160,1,1)}
+ else if(/Nieve|soroche/i.test(x)){tono(880,.5,.15);tono(1175,.7,.12,.2)}
+ else if(/Neblina/i.test(x))tono(220,1,.2,0,"triangle");
+}
+let ultimo="";new MutationObserver(()=>{const x=$("cartel").textContent.trim();if(on&&x&&x!==ultimo)efecto(x);ultimo=x}).observe($("cartel"),{childList:true,subtree:true,characterData:true});
+const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.06,ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
+b.onclick=()=>{if(!ac)crear();on=!on;b.setAttribute("aria-pressed",on);b.textContent=on?"🔊 Sonido activado":"🔇 Sonido apagado";
+ if(on){ac.resume();tono(660,.15,.2);tono(990,.2,.2,.12)}else motorG.gain.value=0};
+})();
 </script></body></html>
