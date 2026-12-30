@@ -88,7 +88,7 @@ figure img{display:block;width:100%;height:230px;object-fit:cover}figcaption{pad
 <p class="mu">Pronóstico de <a href="https://open-meteo.com/">Open-Meteo</a>. Necesita internet, puede fallar y no reemplaza los avisos de Senamhi. Tu ubicación se calcula en tu celular.</p></div></section>
 <section id="ruta"><h2>El mapa y sus peligros</h2>
 <p class="mu">Toca un tramo del mapa para ver ahí mismo qué puede pasar.</p>
-<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button><div class="marco"><div id="cartel" role="status"></div><div id="mapa" role="application" aria-label="Mapa real de la ruta"></div><svg id="fx" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
+<div class="box"><div id="filtros"></div><button type="button" id="play">▶ Recorrer la ruta</button> <button type="button" id="yo">📍 Ver dónde estoy</button><p id="yomsg" role="status"></p><div class="marco"><div id="cartel" role="status"></div><div id="mapa" role="application" aria-label="Mapa real de la ruta"></div><svg id="fx" viewBox="-100 -100 200 200" aria-hidden="true"></svg></div><label for="dedo">Arrastra para mover el auto</label><input type="range" id="dedo" min="0" max="600" value="0">
 <p class="mu"><b style="color:#ff4d4d">●</b> Muy peligroso &nbsp; <b style="color:#ffb020">●</b> Con cuidado. </p><div id="info" aria-live="polite"></div><p class="mu" id="nota">Los riesgos son posibles en cada zona, no reportes en vivo. Para navegar usen GPS.</p></div>
 
 </section><section id="hora"><h2>¿A qué hora salimos?</h2>
@@ -261,5 +261,24 @@ $("ubi").onclick=()=>{const t=$("tiempo");if(!navigator.geolocation){t.textConte
   const inicio=Date.now()<salida()&&c.i==0&&c.u<.2;
   mostrar(async()=>"<p><b>Tu siguiente punto:</b></p>"+await pron(n,inicio?salida()+P[n][1]*6e4:Date.now()+(P[n][1]-ya)*6e4))
  },()=>{t.textContent="No se pudo obtener tu ubicación. Activa el permiso o usa «Ver toda la ruta»."},{timeout:15000})};
-
+/* mi ubicación en vivo */
+(()=>{let w=null,m=null,aro=null;const b=$("yo"),msg=$("yomsg");
+b.onclick=()=>{
+ if(m){map.setView(m.getLatLng(),12);return}
+ if(w!==null)return;
+ if(!navigator.geolocation){msg.textContent="Este navegador no permite ver tu ubicación.";return}
+ msg.textContent="Buscando tu ubicación…";
+ w=navigator.geolocation.watchPosition(g=>{
+  const p=[g.coords.latitude,g.coords.longitude];
+  if(!m){
+   aro=L.circle(p,{radius:g.coords.accuracy,color:"#1a73e8",weight:1,fillOpacity:.12,interactive:false}).addTo(map);
+   m=L.marker(p,{zIndexOffset:2000,icon:L.divIcon({className:"",iconSize:[22,22],iconAnchor:[11,11],html:'<div style="width:22px;height:22px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8,0 2px 8px #0006;box-sizing:border-box"></div>'})}).bindTooltip("Estás aquí",{permanent:true,direction:"top",offset:[0,-12]}).addTo(map);
+   map.setView(p,12);b.textContent="📍 Centrar en mí";
+  }else{m.setLatLng(p);aro.setLatLng(p).setRadius(g.coords.accuracy)}
+  msg.textContent="Actualizado a las "+new Date().toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"})+" · Deja la página abierta para que se mueva.";
+ },e=>{
+  msg.textContent=e.code===1?"No diste permiso de ubicación. Actívalo en los ajustes del navegador.":"Sin señal de ubicación por ahora. Se actualizará cuando vuelva.";
+  if(e.code===1){navigator.geolocation.clearWatch(w);w=null}
+ },{enableHighAccuracy:true,maximumAge:10000});
+};})();
 </script></body></html>
