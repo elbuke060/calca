@@ -300,26 +300,28 @@ b.click(); /* pide el permiso al abrir la página */})();
 (()=>{let ac=null,on=false,motorG,osc,t;const b=$("son");
 function crear(){ac=new (window.AudioContext||window.webkitAudioContext)();
  motorG=ac.createGain();motorG.gain.value=0;const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
- osc=ac.createOscillator();osc.type="square";osc.frequency.value=70;osc.connect(f).connect(motorG).connect(ac.destination);osc.start()}
+ osc=ac.createOscillator();osc.type="sawtooth";osc.frequency.value=70;osc.connect(f).connect(motorG).connect(ac.destination);osc.start()}
 function ruido(dur,frec,vol,en=0){const n=ac.sampleRate*dur,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type="lowpass";f.frequency.value=frec;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+en)}
 function tono(hz,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.value=hz;g.gain.setValueAtTime(vol,i);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
-/* efectos de comedia */
-function desliza(a,b,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.setValueAtTime(a,i);o.frequency.exponentialRampToValueAtTime(b,i+dur);g.gain.setValueAtTime(vol,i);g.gain.setValueAtTime(vol,i+dur*.8);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
-function boing(en){for(let k=0;k<5;k++)desliza(140+k*15,420-k*40,.11,.3-k*.045,en+k*.11,"triangle")}
-function trombon(en){[[233,.3],[220,.3],[208,.3],[196,.9]].forEach(([h,d],k)=>desliza(h*1.04,k==3?h*.82:h,d,.16,en+k*.33,"sawtooth"))}
-function bocina(en=0){[0,.22].forEach(r=>{tono(392,.17,.35,en+r,"square");tono(494,.17,.3,en+r,"square")})}
+/* cada peligro suena a lo que es */
+function capa(dur,tipo,f0,f1,vol,en=0,ataque=.05,q=1){const n=Math.floor(ac.sampleRate*dur),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let k=0;k<n;k++)d[k]=Math.random()*2-1;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),i=ac.currentTime+en;s.buffer=buf;f.type=tipo;f.Q.value=q;f.frequency.setValueAtTime(f0,i);f.frequency.exponentialRampToValueAtTime(f1,i+dur);
+ g.gain.setValueAtTime(.001,i);g.gain.exponentialRampToValueAtTime(vol,i+ataque);g.gain.exponentialRampToValueAtTime(.001,i+dur);s.connect(f).connect(g).connect(ac.destination);s.start(i)}
+const azar=(a,b)=>a+Math.random()*(b-a);
+function golpe(en,vol){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.frequency.setValueAtTime(azar(110,170),i);o.frequency.exponentialRampToValueAtTime(40,i+.2);g.gain.setValueAtTime(vol,i);g.gain.exponentialRampToValueAtTime(.001,i+.25);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+.25);capa(.09,"bandpass",900,500,vol,en,.005)}
+function gota(en){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en,h=azar(350,800);o.frequency.setValueAtTime(h,i);o.frequency.exponentialRampToValueAtTime(h*2.3,i+.08);g.gain.setValueAtTime(.22,i);g.gain.exponentialRampToValueAtTime(.001,i+.1);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+.1)}
 function efecto(x){
- if(/Imata|inund/i.test(x)){desliza(1400,200,.7,.25);ruido(.9,1800,.7,.7);for(let k=0;k<6;k++)desliza(250+k*60,700+k*60,.09,.18,1.1+k*.13)}
- else if(/piedra/i.test(x)){desliza(1800,300,.6,.2);ruido(.3,300,1,.6);boing(.65);trombon(1.3)}
- else if(/Huaico/i.test(x)){ruido(1,250,.9);desliza(300,1200,.5,.2,.2);desliza(1200,200,.6,.2,.7);trombon(1.3)}
- else if(/Granizada|rayos/i.test(x)){for(let k=0;k<16;k++)tono(1500+Math.random()*1500,.05,.15,k*.06);ruido(1.4,160,1,1);desliza(500,1600,.25,.2,1.5,"square")}
- else if(/Nieve|soroche/i.test(x)){for(let k=0;k<10;k++)tono(k%2?1046:988,.09,.16,k*.09,"triangle");desliza(700,150,.9,.2,1)}
- else if(/Neblina/i.test(x)){[0,.5,1].forEach(r=>{for(let k=0;k<3;k++)tono(4200,.04,.08,r+k*.06)});bocina(1.6)}
+ if(/Imata|inund/i.test(x)){capa(.9,"lowpass",5000,400,.9,0,.02);capa(2.2,"bandpass",700,1100,.35,.3,.4);for(let k=0;k<22;k++)gota(.4+azar(0,2))} /* chapuzón y agua */
+ else if(/piedra/i.test(x)){capa(1.8,"lowpass",180,90,.7,0,.5);[.3,.55,.75,.9,1.02,1.12].forEach((t,k)=>golpe(t,.3+k*.1));golpe(1.35,1);for(let k=0;k<14;k++)capa(.05,"highpass",2500,2500,.18,1.4+azar(0,.8),.005)} /* derrumbe */
+ else if(/Huaico/i.test(x)){capa(3,"lowpass",90,420,1,0,1.6);capa(2.6,"bandpass",250,500,.5,.4,1,3);for(let k=0;k<12;k++)golpe(azar(.6,2.6),azar(.2,.6))} /* avalancha de barro */
+ else if(/Granizada|rayos/i.test(x)){for(let k=0;k<90;k++)capa(.025,"highpass",azar(2000,6000),2000,azar(.1,.35),azar(0,2.4),.003);capa(.18,"highpass",1500,800,1,.7,.004);capa(2.4,"lowpass",600,60,1,.75,.03)} /* granizo y trueno */
+ else if(/Nieve|soroche/i.test(x)){capa(2.8,"bandpass",300,900,.7,0,1.3,8);capa(2,"bandpass",1100,500,.35,.8,.8,10);[1.7,2.3].forEach(t=>{golpe(t,.5);golpe(t+.18,.35)})} /* ventisca y latidos */
+ else if(/Neblina/i.test(x)){[0,1].forEach(t=>{tono(110,.8,.4,t,"sawtooth");tono(139,.8,.3,t,"sawtooth")});capa(2,"lowpass",500,300,.15,0,.6)} /* bocina grave en la niebla */
 }
 let ultimo="";new MutationObserver(()=>{const x=$("cartel").textContent.trim();if(on&&x&&x!==ultimo)efecto(x);ultimo=x}).observe($("cartel"),{childList:true,subtree:true,characterData:true});
 document.addEventListener("click",()=>{if(on&&ac.state!=="running")ac.resume()});
-const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.04+.04*(Math.sin(performance.now()/35)>0),ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
+const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.06,ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
 b.onclick=()=>{try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){} /* iPhone: suena aunque esté en silencio */
 if(!ac)crear();ac.resume();const v=ac.createBufferSource();v.buffer=ac.createBuffer(1,1,22050);v.connect(ac.destination);v.start(0); /* desbloquea el audio */
 on=!on;b.setAttribute("aria-pressed",on);b.textContent=on?"🔊 Sonido activado":"🔇 Sonido apagado";
