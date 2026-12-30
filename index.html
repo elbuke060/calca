@@ -308,7 +308,7 @@ function tono(hz,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.cr
 function desliza(a,b,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.setValueAtTime(a,i);o.frequency.exponentialRampToValueAtTime(b,i+dur);g.gain.setValueAtTime(vol,i);g.gain.setValueAtTime(vol,i+dur*.8);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
 function boing(en){for(let k=0;k<5;k++)desliza(140+k*15,420-k*40,.11,.3-k*.045,en+k*.11,"triangle")}
 function trombon(en){[[233,.3],[220,.3],[208,.3],[196,.9]].forEach(([h,d],k)=>desliza(h*1.04,k==3?h*.82:h,d,.16,en+k*.33,"sawtooth"))}
-function bocina(en=0){[0,.22].forEach(r=>{tono(392,.17,.14,en+r,"square");tono(494,.17,.1,en+r,"square")})}
+function bocina(en=0){[0,.22].forEach(r=>{tono(392,.17,.35,en+r,"square");tono(494,.17,.3,en+r,"square")})}
 function efecto(x){
  if(/Imata|inund/i.test(x)){desliza(1400,200,.7,.25);ruido(.9,1800,.7,.7);for(let k=0;k<6;k++)desliza(250+k*60,700+k*60,.09,.18,1.1+k*.13)}
  else if(/piedra/i.test(x)){desliza(1800,300,.6,.2);ruido(.3,300,1,.6);boing(.65);trombon(1.3)}
@@ -318,8 +318,11 @@ function efecto(x){
  else if(/Neblina/i.test(x)){[0,.5,1].forEach(r=>{for(let k=0;k<3;k++)tono(4200,.04,.08,r+k*.06)});bocina(1.6)}
 }
 let ultimo="";new MutationObserver(()=>{const x=$("cartel").textContent.trim();if(on&&x&&x!==ultimo)efecto(x);ultimo=x}).observe($("cartel"),{childList:true,subtree:true,characterData:true});
+document.addEventListener("click",()=>{if(on&&ac.state!=="running")ac.resume()});
 const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.04+.04*(Math.sin(performance.now()/35)>0),ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
-b.onclick=()=>{if(!ac)crear();on=!on;b.setAttribute("aria-pressed",on);b.textContent=on?"🔊 Sonido activado":"🔇 Sonido apagado";
+b.onclick=()=>{try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){} /* iPhone: suena aunque esté en silencio */
+if(!ac)crear();ac.resume();const v=ac.createBufferSource();v.buffer=ac.createBuffer(1,1,22050);v.connect(ac.destination);v.start(0); /* desbloquea el audio */
+on=!on;b.setAttribute("aria-pressed",on);b.textContent=on?"🔊 Sonido activado":"🔇 Sonido apagado";
  if(on){ac.resume();bocina()}else motorG.gain.value=0};
 })();
 </script></body></html>
