@@ -300,21 +300,26 @@ b.click(); /* pide el permiso al abrir la página */})();
 (()=>{let ac=null,on=false,motorG,osc,t;const b=$("son");
 function crear(){ac=new (window.AudioContext||window.webkitAudioContext)();
  motorG=ac.createGain();motorG.gain.value=0;const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=420;
- osc=ac.createOscillator();osc.type="sawtooth";osc.frequency.value=70;osc.connect(f).connect(motorG).connect(ac.destination);osc.start()}
+ osc=ac.createOscillator();osc.type="square";osc.frequency.value=70;osc.connect(f).connect(motorG).connect(ac.destination);osc.start()}
 function ruido(dur,frec,vol,en=0){const n=ac.sampleRate*dur,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type="lowpass";f.frequency.value=frec;g.gain.value=vol;s.connect(f).connect(g).connect(ac.destination);s.start(ac.currentTime+en)}
 function tono(hz,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.value=hz;g.gain.setValueAtTime(vol,i);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
+/* efectos de comedia */
+function desliza(a,b,dur,vol,en=0,tipo="sine"){const o=ac.createOscillator(),g=ac.createGain(),i=ac.currentTime+en;o.type=tipo;o.frequency.setValueAtTime(a,i);o.frequency.exponentialRampToValueAtTime(b,i+dur);g.gain.setValueAtTime(vol,i);g.gain.setValueAtTime(vol,i+dur*.8);g.gain.exponentialRampToValueAtTime(.001,i+dur);o.connect(g).connect(ac.destination);o.start(i);o.stop(i+dur)}
+function boing(en){for(let k=0;k<5;k++)desliza(140+k*15,420-k*40,.11,.3-k*.045,en+k*.11,"triangle")}
+function trombon(en){[[233,.3],[220,.3],[208,.3],[196,.9]].forEach(([h,d],k)=>desliza(h*1.04,k==3?h*.82:h,d,.16,en+k*.33,"sawtooth"))}
+function bocina(en=0){[0,.22].forEach(r=>{tono(392,.17,.14,en+r,"square");tono(494,.17,.1,en+r,"square")})}
 function efecto(x){
- if(/Imata|inund/i.test(x)){ruido(1.2,1500,.5);ruido(.8,900,.4,.5)}
- else if(/piedra/i.test(x)){ruido(.35,300,1);ruido(.5,200,.9,.3)}
- else if(/Huaico/i.test(x))ruido(2,250,.9);
- else if(/Granizada|rayos/i.test(x)){for(let i=0;i<14;i++)ruido(.05,5000,.3,i*.07);ruido(1.6,160,1,1)}
- else if(/Nieve|soroche/i.test(x)){tono(880,.5,.15);tono(1175,.7,.12,.2)}
- else if(/Neblina/i.test(x))tono(220,1,.2,0,"triangle");
+ if(/Imata|inund/i.test(x)){desliza(1400,200,.7,.25);ruido(.9,1800,.7,.7);for(let k=0;k<6;k++)desliza(250+k*60,700+k*60,.09,.18,1.1+k*.13)}
+ else if(/piedra/i.test(x)){desliza(1800,300,.6,.2);ruido(.3,300,1,.6);boing(.65);trombon(1.3)}
+ else if(/Huaico/i.test(x)){ruido(1,250,.9);desliza(300,1200,.5,.2,.2);desliza(1200,200,.6,.2,.7);trombon(1.3)}
+ else if(/Granizada|rayos/i.test(x)){for(let k=0;k<16;k++)tono(1500+Math.random()*1500,.05,.15,k*.06);ruido(1.4,160,1,1);desliza(500,1600,.25,.2,1.5,"square")}
+ else if(/Nieve|soroche/i.test(x)){for(let k=0;k<10;k++)tono(k%2?1046:988,.09,.16,k*.09,"triangle");desliza(700,150,.9,.2,1)}
+ else if(/Neblina/i.test(x)){[0,.5,1].forEach(r=>{for(let k=0;k<3;k++)tono(4200,.04,.08,r+k*.06)});bocina(1.6)}
 }
 let ultimo="";new MutationObserver(()=>{const x=$("cartel").textContent.trim();if(on&&x&&x!==ultimo)efecto(x);ultimo=x}).observe($("cartel"),{childList:true,subtree:true,characterData:true});
-const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.06,ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
+const antes=mover;mover=function(i,u){if(on){motorG.gain.setTargetAtTime(.04+.04*(Math.sin(performance.now()/35)>0),ac.currentTime,.05);osc.frequency.setTargetAtTime(65+40*Math.abs(Math.sin(u*9)),ac.currentTime,.1);clearTimeout(t);t=setTimeout(()=>motorG.gain.setTargetAtTime(0,ac.currentTime,.15),180)}return antes.apply(this,arguments)};
 b.onclick=()=>{if(!ac)crear();on=!on;b.setAttribute("aria-pressed",on);b.textContent=on?"🔊 Sonido activado":"🔇 Sonido apagado";
- if(on){ac.resume();tono(660,.15,.2);tono(990,.2,.2,.12)}else motorG.gain.value=0};
+ if(on){ac.resume();bocina()}else motorG.gain.value=0};
 })();
 </script></body></html>
